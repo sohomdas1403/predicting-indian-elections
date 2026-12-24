@@ -6,4 +6,5 @@ ROOT = Path(__file__).resolve().parents[1]   # the repository root (one level ab
 RAW = ROOT / "data" / "raw"
 CLEAN = ROOT / "data" / "clean"
 FIGURES = ROOT / "figures"
+RESULTS = ROOT / "results"
 
