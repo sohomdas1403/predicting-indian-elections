@@ -8,8 +8,6 @@ on its most recent one.
 
 ## Setup
 
-Requires Python 3.X.
-
 ```
 python -m venv .venv
 .venv\Scripts\activate            # Mac/Linux: source .venv/bin/activate
@@ -72,3 +70,9 @@ figures/       figures and tables used in the paper
 run_all.py     runs the whole pipeline
 paper.pdf      the research paper
 ```
+
+## Requirements
+
+- Python 3.13
+- venv
+- pandas, numpy, requests, scikit-learn, matplotlib, tensorflow, ipykernel, jupyterlab
