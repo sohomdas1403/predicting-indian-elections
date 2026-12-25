@@ -66,7 +66,7 @@ code/          pipeline stages (01–04) and helpers.py
 data/raw/      downloaded data (not committed)
 data/clean/    modelling dataset (not committed; produced by 02_clean)
 results/       predictions and score tables (not committed; produced by 03_model)
-figures/       figures and tables used in the paper
+figures/       figures and tables used in the paper (not committed)
 run_all.py     runs the whole pipeline
 paper.pdf      the research paper
 ```
