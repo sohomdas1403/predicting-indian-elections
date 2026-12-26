@@ -13,6 +13,16 @@ CLEAN = ROOT / "data" / "clean"
 FIGURES = ROOT / "figures"
 RESULTS = ROOT / "results"
 
+# ---------------------------------------------------------------- names
+STATE_NAMES = {
+    "AP": "Andhra Pradesh", "AR": "Arunachal Pradesh", "AS": "Assam", "BR": "Bihar", "CG": "Chhattisgarh", "DL": "Delhi",
+    "GA": "Goa", "GJ": "Gujarat", "HP": "Himachal Pradesh", "HR": "Haryana", "JH": "Jharkhand", "JK": "Jammu & Kashmir",
+    "KA": "Karnataka", "KL": "Kerala", "MH": "Maharashtra", "ML": "Meghalaya", "MN": "Manipur", "MP": "Madhya Pradesh",
+    "MZ": "Mizoram", "NL": "Nagaland", "OD": "Odisha", "PB": "Punjab", "PY": "Puducherry", "RJ": "Rajasthan",
+    "SK": "Sikkim", "TG": "Telangana", "TN": "Tamil Nadu", "TR": "Tripura", "UK": "Uttarakhand", "UP": "Uttar Pradesh",
+    "WB": "West Bengal",
+}
+
 # ---------------------------------------------------------------- features
 # "independent" is left out: it is identical to party_type == "Independents".
 HISTORY = ["party_prev_share", "party_prev_won", "party_prev_contested", "party_prev_lead", "own_prev_share",

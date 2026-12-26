@@ -50,6 +50,7 @@ The raw data is archived on Zenodo: [DOI: 10.5281/zenodo.25613376](https://doi.o
 |---|---|---|
 | [Lok Dhaba](https://lokdhaba.ashoka.edu.in/), Trivedi Centre for Political Data, Ashoka University | Candidate-level assembly election results and candidate characteristics | Free for non-commercial use with citation (Lok Dhaba Terms and Conditions) |
 | [SHRUG](https://www.devdatalab.org/shrug), Development Data Lab | Constituency identifiers, 2011 Population Census, 2005 and 2013 Economic Census, VIIRS night lights | CC BY-NC-SA 4.0 |
+| [geoBoundaries](https://www.geoboundaries.org/), from the [DataMeet India community](https://projects.datameet.org/maps/states/) | State boundaries for the map (`data/india_states.geojson`, the simplified IND ADM1 file, unmodified; included in this repository) | CC BY 2.5 IN |
 
 Citations:
 - Agarwal, A., N. Agrawal, S. Bhogale, S. Hangal, F. R. Jensenius, M. Kumar, C. Narayan, B. U. Nissa,
@@ -63,6 +64,7 @@ Citations:
 
 ```
 code/          pipeline stages (01–04) and helpers.py
+data/india_states.geojson   state boundaries for the map (committed)
 data/raw/      downloaded data (not committed)
 data/clean/    modelling dataset (not committed; produced by 02_clean)
 results/       predictions and score tables (not committed; produced by 03_model)
