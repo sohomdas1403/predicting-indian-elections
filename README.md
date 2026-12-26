@@ -45,7 +45,7 @@ The unzipped raw data takes about 3.3 GB of disk space.
 
 ## Data
 
-The raw data is archived on Zenodo: [DOI: 10.5281/zenodo.25613376](https://doi.org/10.5281/zenodo.25613376).
+The raw data is archived on Zenodo: [DOI: 10.5281/zenodo.25613377](https://doi.org/10.5281/zenodo.25613377).
 `01_get_data.py` downloads it and checks each file against Zenodo's checksums.
 
 | Source | Contents | Licence |
