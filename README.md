@@ -25,7 +25,7 @@ python run_all.py
 **Stage-by-stage**, in this order:
 
 ```
-python code/01_get_data.py        # downloads ~X MB from Zenodo into data/raw/ and unzips it
+python code/01_get_data.py        # downloads ~750 MB from Zenodo into data/raw/ and unzips it
 jupyter lab                       # then run each notebook in code/ with Kernel → Restart & Run All
 ```
 
@@ -39,8 +39,9 @@ jupyter lab                       # then run each notebook in code/ with Kernel 
 
 Each stage reads only what the previous stage saved. Shared functions are in `code/helpers.py`.
 
-**Running time:** about X minutes in total on the Nuvolos workspace (download ~X min, cleaning ~X min,
-models ~X min). No resources beyond the workspace are needed.
+**Running time:** about 17 minutes in total on a laptop with 8 logical cores (Intel i7-1165G7) and 16 GB of memory:
+download 8.5 min (depends on the connection), cleaning under 1 min, models 7 min, figures under 1 min, simulation 1 min.
+The unzipped raw data takes about 3.3 GB of disk space.
 
 ## Data
 
@@ -78,4 +79,4 @@ paper.pdf      the research paper
 
 - Python 3.13
 - venv
-- pandas, numpy, requests, scikit-learn, matplotlib, tensorflow, ipykernel, jupyterlab
+- pandas, numpy, requests, scikit-learn, matplotlib, ipykernel, jupyterlab
