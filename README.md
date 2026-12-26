@@ -35,6 +35,7 @@ jupyter lab                       # then run each notebook in code/ with Kernel 
 | 2 | `code/02_clean.ipynb` | Modelling dataset `data/clean/model_data.csv.gz` |
 | 3 | `code/03_model.ipynb` | Predictions and score tables in `results/` |
 | 4 | `code/04_figures.ipynb` | All figures and tables in the paper, in `figures/` |
+| 5 | `code/05_simulation.ipynb` | Seat simulation: `results/simulation_seats.csv`, plus its figures and tables in `figures/` |
 
 Each stage reads only what the previous stage saved. Shared functions are in `code/helpers.py`.
 
@@ -63,7 +64,7 @@ Citations:
 ## Repository structure
 
 ```
-code/          pipeline stages (01–04) and helpers.py
+code/          pipeline stages (01–05) and helpers.py
 data/india_states.geojson   state boundaries for the map (committed)
 data/raw/      downloaded data (not committed)
 data/clean/    modelling dataset (not committed; produced by 02_clean)

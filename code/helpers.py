@@ -23,6 +23,12 @@ STATE_NAMES = {
     "WB": "West Bengal",
 }
 
+# Party names for figures and tables, where Lok Dhaba's differ from common usage
+PARTY_NAMES = {
+    "AAAP": "AAP", "JKPDP": "PDP", "JKN": "NC", "United Democratic Party": "UDP", "Tipra Motha Party": "TMP", "AITC": "TMC", "CPM": "CPI(M)",
+    "ADMK": "AIADMK", "SHS": "Shiv Sena",
+}
+
 # ---------------------------------------------------------------- features
 # "independent" is left out: it is identical to party_type == "Independents".
 HISTORY = ["party_prev_share", "party_prev_won", "party_prev_contested", "party_prev_lead", "own_prev_share",
