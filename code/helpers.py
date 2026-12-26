@@ -115,9 +115,9 @@ def baseline_scores(df):
     share = df["party_prev_share"]
     tiebreak = (df["own_prev_share"] + share) / 100     # only matters if a rule fits several candidates
     return {
-        "Same party wins again": (1 + tiebreak).where(df["party_prev_won"] == 1),
+        # Last time's winning party has the highest previous share; if it is not running, the next-best party is picked
+        "Previous party wins": share.where(share > 0),
         "Incumbent wins": (1 + tiebreak).where(df["incumbent"] == 1),
         "State's largest party wins": (1 + tiebreak).where(df["party_prev_state_largest"] == 1),
         "Anti-incumbency (best other party)": share.where((df["party_prev_won"] == 0) & (share > 0)),
-        "Highest previous vote share": share.where(share > 0),
     }
