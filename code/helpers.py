@@ -160,7 +160,7 @@ def predict_races(pipeline, X):
 
 
 # ==============================================================================
-# 3. Simple rules (used in 03_model, 04_figures)
+# 3. Simple rules (used in 03_model)
 # ==============================================================================
 
 def baseline_scores(df):
