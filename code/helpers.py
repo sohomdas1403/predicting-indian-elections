@@ -1,19 +1,33 @@
-"""Shared paths, feature lists, model steps, baselines and scoring functions."""
+"""Shared file paths, names, feature lists and functions."""
 
+import time
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from sklearn.base import BaseEstimator, TransformerMixin
+from sklearn.base import BaseEstimator, TransformerMixin, clone
+from sklearn.compose import ColumnTransformer
+from sklearn.impute import SimpleImputer
+from sklearn.model_selection import GridSearchCV, GroupKFold
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-# ---------------------------------------------------------------- paths
+
+# ==============================================================================
+# Filepaths (used in all files)
+# ==============================================================================
+
 ROOT = Path(__file__).resolve().parents[1]   # the repository root (one level above code/)
 RAW = ROOT / "data" / "raw"
 CLEAN = ROOT / "data" / "clean"
 FIGURES = ROOT / "figures"
 RESULTS = ROOT / "results"
 
-# ---------------------------------------------------------------- names
+
+# ==============================================================================
+# Names (used in 04_figures, 05_simulation)
+# ==============================================================================
+
 STATE_NAMES = {
     "AP": "Andhra Pradesh", "AR": "Arunachal Pradesh", "AS": "Assam", "BR": "Bihar", "CG": "Chhattisgarh", "DL": "Delhi",
     "GA": "Goa", "GJ": "Gujarat", "HP": "Himachal Pradesh", "HR": "Haryana", "JH": "Jharkhand", "JK": "Jammu & Kashmir",
@@ -29,7 +43,11 @@ PARTY_NAMES = {
     "ADMK": "AIADMK", "SHS": "Shiv Sena",
 }
 
-# ---------------------------------------------------------------- features
+
+# ==============================================================================
+# Features (used in 03_model, 04_figures)
+# ==============================================================================
+
 # "independent" is left out: it is identical to party_type == "Independents".
 HISTORY = ["party_prev_share", "party_prev_won", "party_prev_contested", "party_prev_lead", "own_prev_share",
            "party_prev_state_seatshare", "party_prev_state_largest"]
@@ -46,7 +64,11 @@ FEATURE_SETS = {
     "B": HISTORY + CANDIDATE + RACE + list(CATEGORICAL) + SHRUG,    # A + constituency data
 }
 
-# ---------------------------------------------------------------- model steps
+
+# ==============================================================================
+# 1. Preprocessing and model pipeline (used in 03_model)
+# ==============================================================================
+
 class AddInteractions(BaseEstimator, TransformerMixin):
     """Append constituency x candidate interaction columns to a DataFrame.
 
@@ -66,7 +88,31 @@ class AddInteractions(BaseEstimator, TransformerMixin):
         new = {f"{c} x {k}": X[c] * X[k] for c in self.constituency for k in list(self.candidate) + dummies}
         return pd.concat([X, pd.DataFrame(new, index=X.index)], axis=1)
 
-# ---------------------------------------------------------------- probabilities and scores
+
+def preprocessing(features):
+    """Fill gaps with the median (and mark them), standardise numbers, one-hot encode categories."""
+    numeric = [c for c in features if c not in BINARY and c not in CATEGORICAL]
+    return ColumnTransformer([
+        ("numeric", Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True)),
+                              ("scale", StandardScaler())]), numeric),
+        ("binary", "passthrough", BINARY),
+        ("categorical", OneHotEncoder(drop=list(CATEGORICAL.values()), handle_unknown="ignore", sparse_output=False),
+         list(CATEGORICAL)),
+    ], verbose_feature_names_out=False).set_output(transform="pandas")
+
+
+def make_pipeline(model, feature_set, interactions=False):
+    """Preprocessing, interactions if asked for, then the model."""
+    steps = [("prep", preprocessing(FEATURE_SETS[feature_set]))]
+    if interactions:
+        steps.append(("interact", AddInteractions(SHRUG, ["incumbent", "party_prev_state_largest"], prefix="party_type_")))
+    return Pipeline(steps + [("model", clone(model))])      # a fresh copy, so fitting B cannot overwrite A
+
+
+# ==============================================================================
+# 2. Probabilities and scores (used in 03_model)
+# ==============================================================================
+
 def normalize_within_race(p, race_id):
     """Rescale candidate probabilities so that they sum to 1 in each race."""
     p = pd.Series(np.clip(np.asarray(p, dtype=float), 1e-6, 1))      # avoids 0/0 and log(0)
@@ -107,7 +153,16 @@ def evaluate(df, score, probabilities=True):
         "seats": seats,
     }
 
-# ---------------------------------------------------------------- baselines
+
+def predict_races(pipeline, X):
+    """Win probabilities that sum to 1 within each race."""
+    return normalize_within_race(pipeline.predict_proba(X)[:, 1], X["race_id"])
+
+
+# ==============================================================================
+# 3. Simple rules (used in 03_model, 04_figures)
+# ==============================================================================
+
 def baseline_scores(df):
     """Simple rules, each as a score per candidate (highest wins; missing = the rule cannot pick this candidate)."""
     share = df["party_prev_share"]
@@ -119,3 +174,43 @@ def baseline_scores(df):
         "State's largest party wins": (1 + tiebreak).where(df["party_prev_state_largest"] == 1),
         "Anti-incumbency (best other party)": share.where((df["party_prev_won"] == 0) & (share > 0)),
     }
+
+
+# ==============================================================================
+# 4. Tuning and prediction (used in 03_model)
+# ==============================================================================
+
+# Scorers for the cross-validation. race_id travels with X but is not used as a feature.
+def cv_log_loss(pipeline, X, y):
+    return -race_log_loss(X.assign(win=np.asarray(y)), predict_races(pipeline, X))      # negative: higher is better
+
+def cv_accuracy(pipeline, X, y):
+    picks = predicted_winners(X.assign(win=np.asarray(y)), predict_races(pipeline, X))
+    return picks["win"].mean()
+
+
+def tune_and_predict(name, model, grid, feature_set, train, test, interactions=False, final=None):
+    """Choose settings by grouped CV, refit on all training rows, then predict the test set.
+
+    Returns the table of settings tried, the best settings, the fitted pipeline and the test predictions.
+    `final` holds settings used only in the last fit (such as more trees).
+    """
+    start = time.time()
+    search = GridSearchCV(make_pipeline(model, feature_set, interactions), {f"model__{k}": v for k, v in grid.items()},
+                          cv=GroupKFold(n_splits=5), scoring={"log_loss": cv_log_loss, "accuracy": cv_accuracy},
+                          refit=False, n_jobs=-1)
+    search.fit(train, train["win"], groups=train["election_id"])
+    cv = pd.DataFrame({"model": name, "settings": [{k.removeprefix("model__"): v for k, v in p.items()}
+                                                   for p in search.cv_results_["params"]],
+                       "cv_log_loss": -search.cv_results_["mean_test_log_loss"],
+                       "cv_log_loss_sd": search.cv_results_["std_test_log_loss"],
+                       "cv_accuracy": search.cv_results_["mean_test_accuracy"]})
+    cv["chosen"] = cv["cv_log_loss"] == cv["cv_log_loss"].min()
+    best = cv.loc[cv["cv_log_loss"].idxmin(), "settings"]
+
+    pipeline = make_pipeline(model, feature_set, interactions)
+    pipeline.set_params(**{f"model__{k}": v for k, v in (best | (final or {})).items()})
+    pipeline.fit(train, train["win"])
+    predictions = predict_races(pipeline, test)
+    print(f"{name}: chose {best} in {time.time() - start:.0f}s")
+    return cv, best, pipeline, predictions
