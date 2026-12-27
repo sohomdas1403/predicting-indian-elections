@@ -72,6 +72,7 @@ results/       predictions and score tables (not committed; produced by 03_model
 figures/       figures and tables used in the paper (not committed)
 run_all.py     runs the whole pipeline
 paper.pdf      the research paper
+recording.mp4  the 15-minute presentation
 ```
 
 ## Requirements
