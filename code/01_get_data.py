@@ -1,5 +1,10 @@
+
+#=======================================================================
+# STAGE 1: DOWNLOAD RAW DATA FROM ZENODO
+#=======================================================================
+
 """
-Stage 1: download the raw data from Zenodo into data/raw/ and unzip it.
+Running this script downloads the raw data from Zenodo into data/raw/ and unzips it.
 
 Source: Zenodo record 25613377 (https://zenodo.org/records/25613377).
 - Checksums of each file are calculated verified against checksums provided by Zenodo.
