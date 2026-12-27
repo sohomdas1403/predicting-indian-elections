@@ -14,7 +14,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
 
 # ==============================================================================
-# Filepaths (used in all files)
+# FILEPATHS
 # ==============================================================================
 
 ROOT = Path(__file__).resolve().parents[1]   # the repository root
@@ -25,7 +25,7 @@ RESULTS = ROOT / "results"
 
 
 # ==============================================================================
-# Names (used in 04_figures)
+# NAMES (used in 04_figures)
 # ==============================================================================
 
 STATE_NAMES = {
@@ -45,7 +45,7 @@ PARTY_NAMES = {
 
 
 # ==============================================================================
-# Features (used in 03_model)
+# FEATURES (used in 03_model)
 # ==============================================================================
 
 # "independent" column is left out as it is identical to "Independents"
@@ -67,7 +67,7 @@ FEATURE_SETS = {
 
 
 # ==============================================================================
-# 1. Preprocessing and model pipeline (used in 03_model)
+# 1. PREPROCESSING & MODEL PIPELINE (used in 03_model)
 # ==============================================================================
 
 # Creates the 56 interaction terms for logistic regression B, activated with interactions=True in `tune` and `train_final`
@@ -122,7 +122,7 @@ def make_pipeline(model, feature_set, interactions=False):
 
 
 # ==============================================================================
-# 2. Probabilities and scores (used in 03_model)
+# 2. PROBABILITIES & SCORES (used in 03_model)
 # ==============================================================================
 
 def normalize_within_race(p, race_id):
@@ -172,7 +172,7 @@ def predict_races(pipeline, X):
 
 
 # ==============================================================================
-# 3. Simple rules (used in 03_model)
+# 3. SIMPLE BASELINE RULES (used in 03_model)
 # ==============================================================================
 
 def baseline_scores(df):
@@ -192,7 +192,7 @@ def baseline_scores(df):
 
 
 # ==============================================================================
-# 4. Tuning and training (used in 03_model)
+# 4. TUNING & TRAINING (used in 03_model)
 # ==============================================================================
 
 # Scorers for the cross-validation. race_id travels with X but is not used as a feature.
