@@ -177,7 +177,7 @@ def baseline_scores(df):
 
 
 # ==============================================================================
-# 4. Tuning and prediction (used in 03_model)
+# 4. Tuning and training (used in 03_model)
 # ==============================================================================
 
 # Scorers for the cross-validation. race_id travels with X but is not used as a feature.
@@ -189,11 +189,11 @@ def cv_accuracy(pipeline, X, y):
     return picks["win"].mean()
 
 
-def tune_and_predict(name, model, grid, feature_set, train, test, interactions=False, final=None):
-    """Choose settings by grouped CV, refit on all training rows, then predict the test set.
+def tune(name, model, grid, feature_set, train, interactions=False):
+    """Try every setting in the grid with 5-fold CV, keeping each election whole within a fold.
 
-    Returns the table of settings tried, the best settings, the fitted pipeline and the test predictions.
-    `final` holds settings used only in the last fit (such as more trees).
+    Each time, the model trains on 4 folds and is validated on the 5th.
+    Returns the table of average scores and the settings with the lowest log loss.
     """
     start = time.time()
     search = GridSearchCV(make_pipeline(model, feature_set, interactions), {f"model__{k}": v for k, v in grid.items()},
@@ -207,10 +207,12 @@ def tune_and_predict(name, model, grid, feature_set, train, test, interactions=F
                        "cv_accuracy": search.cv_results_["mean_test_accuracy"]})
     cv["chosen"] = cv["cv_log_loss"] == cv["cv_log_loss"].min()
     best = cv.loc[cv["cv_log_loss"].idxmin(), "settings"]
-
-    pipeline = make_pipeline(model, feature_set, interactions)
-    pipeline.set_params(**{f"model__{k}": v for k, v in (best | (final or {})).items()})
-    pipeline.fit(train, train["win"])
-    predictions = predict_races(pipeline, test)
     print(f"{name}: chose {best} in {time.time() - start:.0f}s")
-    return cv, best, pipeline, predictions
+    return cv, best
+
+
+def train_final(model, settings, feature_set, train, interactions=False):
+    """Fit the model with the given settings on all training elections."""
+    pipeline = make_pipeline(model, feature_set, interactions)
+    pipeline.set_params(**{f"model__{k}": v for k, v in settings.items()})
+    return pipeline.fit(train, train["win"])
