@@ -17,7 +17,7 @@ from sklearn.preprocessing import OneHotEncoder, StandardScaler
 # Filepaths (used in all files)
 # ==============================================================================
 
-ROOT = Path(__file__).resolve().parents[1]   # the repository root (one level above code/)
+ROOT = Path(__file__).resolve().parents[1]   # the repository root
 RAW = ROOT / "data" / "raw"
 CLEAN = ROOT / "data" / "clean"
 FIGURES = ROOT / "figures"
@@ -37,7 +37,7 @@ STATE_NAMES = {
     "WB": "West Bengal",
 }
 
-# Party names for figures and tables, where Lok Dhaba's differ from common usage
+# Lok Dhaba's party abbreviation changed to vernacular one for convenience (esp. for the maps)
 PARTY_NAMES = {
     "AAAP": "AAP", "JKPDP": "PDP", "JKN": "NC", "United Democratic Party": "UDP", "Tipra Motha Party": "TMP", "AITC": "TMC", "CPM": "CPI(M)",
     "ADMK": "AIADMK", "SHS": "Shiv Sena",
@@ -48,7 +48,8 @@ PARTY_NAMES = {
 # Features (used in 03_model)
 # ==============================================================================
 
-# "independent" is left out: it is identical to party_type == "Independents".
+# "independent" column is left out as it is identical to "Independents"
+
 HISTORY = ["party_prev_share", "party_prev_won", "party_prev_contested", "party_prev_lead", "own_prev_share",
            "party_prev_state_seatshare", "party_prev_state_largest"]
 CANDIDATE = ["incumbent", "recontest", "turncoat", "same_constituency", "terms_before", "contested_before"]
@@ -61,7 +62,7 @@ BINARY = ["party_prev_won", "party_prev_contested", "party_prev_state_largest",
 
 FEATURE_SETS = {
     "A": HISTORY + CANDIDATE + RACE + list(CATEGORICAL),            # election history and candidates
-    "B": HISTORY + CANDIDATE + RACE + list(CATEGORICAL) + SHRUG,    # A + constituency data
+    "B": HISTORY + CANDIDATE + RACE + list(CATEGORICAL) + SHRUG,    # A + SHRUG constituency data
 }
 
 
@@ -69,6 +70,7 @@ FEATURE_SETS = {
 # 1. Preprocessing and model pipeline (used in 03_model)
 # ==============================================================================
 
+# Creates the 56 interaction terms for logistic regression B, activated with interactions=True in `tune` and `train_final`
 class AddInteractions(BaseEstimator, TransformerMixin):
     """Append constituency x candidate interaction columns to a DataFrame.
 
@@ -80,9 +82,11 @@ class AddInteractions(BaseEstimator, TransformerMixin):
         self.candidate = candidate
         self.prefix = prefix
 
+    # Nothing to learn, but the pipeline needs a fit method
     def fit(self, X, y=None):
         return self
 
+    # Multiplies the columns and adds the results to the table
     def transform(self, X):
         dummies = [c for c in X.columns if self.prefix and c.startswith(self.prefix)]
         new = {f"{c} x {k}": X[c] * X[k] for c in self.constituency for k in list(self.candidate) + dummies}
@@ -90,7 +94,12 @@ class AddInteractions(BaseEstimator, TransformerMixin):
 
 
 def preprocessing(features):
-    """Fill gaps with the median (and mark them), standardise numbers, one-hot encode categories."""
+    """Ready raw features for the models.
+
+    1. Numeric features: gaps filled with the median, missing marker added, standardised
+    2. Binary features: passed through unchanged
+    3. Categorical features: one-hot encoded
+    """
     numeric = [c for c in features if c not in BINARY and c not in CATEGORICAL]
     return ColumnTransformer([
         ("numeric", Pipeline([("impute", SimpleImputer(strategy="median", add_indicator=True)),
@@ -102,7 +111,10 @@ def preprocessing(features):
 
 
 def make_pipeline(model, feature_set, interactions=False):
-    """Preprocessing, interactions if asked for, then the model."""
+    """
+    Combine all steps from raw data to model predictions into one reusable object.
+    Steps: preprocessing, interactions (only for logistic regression B), then the model.
+    """
     steps = [("prep", preprocessing(FEATURE_SETS[feature_set]))]
     if interactions:
         steps.append(("interact", AddInteractions(SHRUG, ["incumbent", "party_prev_state_largest"], prefix="party_type_")))
@@ -164,7 +176,10 @@ def predict_races(pipeline, X):
 # ==============================================================================
 
 def baseline_scores(df):
-    """Simple rules, each as a score per candidate (highest wins; missing = the rule cannot pick this candidate)."""
+    """
+    Give every candidate a score under each simple rule. The highest score in a race is the predicted winner.
+    A missing score (NaN) means the rule cannot pick that candidate.
+    """
     share = df["party_prev_share"]
     tiebreak = (df["own_prev_share"] + share) / 100     # only matters if a rule fits several candidates
     return {
@@ -190,10 +205,10 @@ def cv_accuracy(pipeline, X, y):
 
 
 def tune(name, model, grid, feature_set, train, interactions=False):
-    """Try every setting in the grid with 5-fold CV, keeping each election whole within a fold.
-
-    Each time, the model trains on 4 folds and is validated on the 5th.
-    Returns the table of average scores and the settings with the lowest log loss.
+    """
+    1. Try every setting in the grid with 5-fold CV, keeping each election whole within a fold.
+    2. Each time, the model trains on 4 folds and is validated on the 5th.
+    3. Returns the table of average scores and the settings with the lowest log loss.
     """
     start = time.time()
     search = GridSearchCV(make_pipeline(model, feature_set, interactions), {f"model__{k}": v for k, v in grid.items()},
