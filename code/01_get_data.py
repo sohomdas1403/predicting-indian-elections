@@ -2,40 +2,44 @@
 Stage 1: download the raw data from Zenodo into data/raw/ and unzip it.
 
 Source: Zenodo record 25613377 (https://zenodo.org/records/25613377).
-Each file is checked against the MD5 checksum Zenodo stores for it, so an
-incomplete or corrupted download stops the script with an error. Files that
-are already present and match their checksum are not downloaded again.
+- Checksums of each file are calculated verified against checksums provided by Zenodo.
+- Files that are already present and match their checksum are not downloaded again.
 
-Run from the repository root:  python code/01_get_data.py
 """
 import hashlib
 import zipfile
-
 import requests
 
 from helpers import RAW
+
+# Zenodo record ID for the data used in this project
 
 RECORD_ID = "25613377"
 API_URL = f"https://zenodo.org/api/records/{RECORD_ID}"
 
 
+
+# Function that computes MD5 checksums of files, given filepath
+
 def md5(path):
-    """Return the MD5 checksum (file fingerprint) of a file, read in 1 MB chunks."""
     h = hashlib.md5()
     with open(path, "rb") as f:
         for chunk in iter(lambda: f.read(1 << 20), b""):
             h.update(chunk)
     return h.hexdigest()
 
-
+# Function that downloads file from inputted URL to given destination path (dest)
 def download(url, dest):
-    """Stream a file from url to dest, 1 MB at a time."""
     with requests.get(url, stream=True, timeout=60) as r:
+        """Stop with error if server problem reported, overwrites existing file"""
         r.raise_for_status()
-        with open(dest, "wb") as out:
+        with open(dest, "wb") as out:   
             for chunk in r.iter_content(chunk_size=1 << 20):
                 out.write(chunk)
 
+# Main function that downloads the raw data from Zenodo and unzips it into data/raw/
+
+"""Calls on md5() and download() functions above"""
 
 def main():
     RAW.mkdir(parents=True, exist_ok=True)
@@ -49,7 +53,7 @@ def main():
     for f in files:
         name = f["key"]
         url = f["links"]["self"]
-        expected = f["checksum"].split(":", 1)[-1]   # stored as "md5:<checksum>"
+        expected = f["checksum"].split(":", 1)[-1]  
         dest = RAW / name
 
         # 1. Download, unless an identical copy is already there
