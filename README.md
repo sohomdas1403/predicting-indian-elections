@@ -25,7 +25,7 @@ python run_all.py
 **Stage-by-stage**, in this order:
 
 ```
-python code/01_get_data.py        # downloads ~750 MB from Zenodo into data/raw/ and unzips it
+python code/01_get_data.py        # downloads from Zenodo into data/raw/ and unzips it
 jupyter lab                       # then run each notebook in code/ with Kernel → Restart & Run All
 ```
 
@@ -38,9 +38,10 @@ jupyter lab                       # then run each notebook in code/ with Kernel 
 
 Each stage reads only what the previous stage saved. Shared functions are in `code/helpers.py`.
 
-**Running time:** about 18 minutes in total on a laptop with 8 logical cores (Intel i7-1165G7) and 16 GB of memory:
-download 8.5 min (depends on the connection), cleaning under 1 min, models 8 min, and figures under 1 min.
-The unzipped raw data takes about 3.3 GB of disk space.
+**Running time:** 
+- 18 minutes in total on a laptop with 8 logical cores (Intel i7-1165G7) and 16 GB of memory:
+- Download takes 8.5 min, cleaning under 1 min, models 8 min, and figures under 1 min.
+- The unzipped raw data takes about 3.3 GB of disk space.
 
 ## Data
 
