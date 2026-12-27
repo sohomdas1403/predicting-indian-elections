@@ -103,8 +103,6 @@ def evaluate(df, score, probabilities=True):
     return {
         "accuracy": picks["win"].sum() / n_races,
         "log_loss": race_log_loss(df, score) if probabilities else np.nan,
-        "races_with_pick": len(picks) / n_races,
-        "accuracy_when_pick": picks["win"].mean(),
         "by_state": by_state,
         "seats": seats,
     }
