@@ -45,7 +45,7 @@ PARTY_NAMES = {
 
 
 # ==============================================================================
-# Features (used in 03_model, 04_figures)
+# Features (used in 03_model)
 # ==============================================================================
 
 # "independent" is left out: it is identical to party_type == "Independents".
